@@ -1,0 +1,6 @@
+{
+  "appId": "com.niclers.app",
+  "appName": "Niclers",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

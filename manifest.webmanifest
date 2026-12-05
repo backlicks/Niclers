@@ -1,0 +1,9 @@
+{
+  "name": "Niclers",
+  "short_name": "Niclers",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "icons": []
+}

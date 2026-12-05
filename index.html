@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090909"><meta name="description" content="Niclers — учись программировать шаг за шагом.">
+  <title>Niclers</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Niclers"><span class="brand-mark">N</span><span>niclers</span></a>
+    <div class="top-actions"><div class="hearts" aria-label="Lives"><span>♥</span><b id="hearts-count">3</b></div><button class="icon-button" id="settings-open" aria-label="Settings">⚙</button></div>
+  </header>
+  <main>
+    <section class="welcome"><p class="eyebrow" data-i18n="eyebrow">ТВОЙ ПУТЬ В IT</p><h1 data-i18n-html="hero">Учись. <span>Создавай.</span><br>Запускай идеи.</h1><p class="intro" data-i18n="intro">Выбери язык программирования — и начни с простого.</p></section>
+    <section class="section-block">
+      <div class="section-heading"><div><p class="eyebrow" data-i18n="step1">ШАГ 01</p><h2 data-i18n="chooseLanguage">Выбери язык</h2></div><span class="small-muted" data-i18n="startLearning">Начни обучение</span></div>
+      <div class="language-grid" id="language-grid">
+        <button class="language-card selected" data-language="Python"><span class="language-symbol">Py</span><span><b>Python</b><small data-i18n="easyStart">Просто начать</small></span><span class="check">✓</span></button>
+        <button class="language-card" data-language="JavaScript"><span class="language-symbol">JS</span><span><b>JavaScript</b><small data-i18n="forWeb">Для веб-сайтов</small></span><span class="check">✓</span></button>
+        <button class="language-card" data-language="HTML & CSS"><span class="language-symbol">‹›</span><span><b>HTML & CSS</b><small data-i18n="makeSites">Создание сайтов</small></span><span class="check">✓</span></button>
+        <button class="language-card" data-language="Kotlin"><span class="language-symbol">Kt</span><span><b>Kotlin</b><small data-i18n="androidApps">Android-приложения</small></span><span class="check">✓</span></button>
+      </div>
+    </section>
+    <section class="section-block learning-card">
+      <div class="section-heading"><div><p class="eyebrow" data-i18n="step2">ШАГ 02</p><h2 data-i18n="firstMission">Твоя первая миссия</h2></div><span class="pill" data-i18n="level1">Уровень 1</span></div>
+      <div class="mission"><div class="mission-copy"><span class="mission-tag" data-i18n="lessonTag">УРОК 01 · 5 МИН</span><h3 id="lesson-title">Знакомство с Python</h3><p id="lesson-description">Узнай, что такое программа, и напиши свою первую команду.</p></div><div class="mission-art" aria-hidden="true">&lt;/&gt;</div></div>
+      <div class="progress-row"><span data-i18n="progress">Твой прогресс</span><b id="progress-label">0 из 4 уроков</b></div><div class="progress-track"><span id="progress-bar"></span></div>
+      <button class="primary-button" id="start-lesson"><span data-i18n="startLesson">Начать урок</span><span>→</span></button>
+      <p class="lock-note" id="lock-note" hidden></p>
+    </section>
+    <section class="section-block helpers"><div class="section-heading"><div><p class="eyebrow" data-i18n="helpersEyebrow">ТВОИ ПОМОЩНИКИ</p><h2 data-i18n="whoHelps">Кто поможет сегодня?</h2></div></div>
+      <div class="helper-grid">
+        <button class="helper-card" data-helper="cat"><div class="helper-avatar">🐱</div><div><b data-i18n="cat">Кот</b><p data-i18n="catRole">Проводник для новичков</p><small data-i18n="catDesc">Основы и первые шаги</small></div><span class="arrow">↗</span></button>
+        <button class="helper-card" data-helper="dog"><div class="helper-avatar">🐶</div><div><b data-i18n="dog">Собака</b><p data-i18n="dogRole">Эксперт по проектам</p><small data-i18n="dogDesc">Идеи, код и отладка</small></div><span class="arrow">↗</span></button>
+      </div>
+    </section>
+  </main>
+  <footer><span class="brand-mini">N</span><span>Niclers</span><span class="footer-note" data-i18n="footer">Твоя идея — твой код.</span></footer>
+</div>
+<div class="modal-backdrop" id="modal-backdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <button class="modal-close" id="modal-close" aria-label="Close">×</button><p class="eyebrow" id="modal-eyebrow">NICLERS</p><h2 id="modal-title">Начнём?</h2><div id="modal-content"></div>
+  <div class="modal-actions"><button class="secondary-button" id="modal-cancel" data-i18n="close">Закрыть</button><button class="primary-button compact" id="modal-confirm" data-i18n="continue">Продолжить →</button></div>
+</section></div>
+<script src="app.js"></script>
+</body></html>
