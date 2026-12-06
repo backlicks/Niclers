@@ -1,4 +1,4 @@
-NICLERS v0.5 — CODE LAB + AUTOSAVE
+NICLERS v0.4 — CODE LAB
 
 Содержимое:
 - 120 существующих уроков: 30 на Python, JavaScript, HTML/CSS и Kotlin.
@@ -18,11 +18,10 @@ NICLERS v0.5 — CODE LAB + AUTOSAVE
 СБОРКА APK:
 1. Загрузить содержимое архива в GitHub-репозиторий (заменив старые файлы).
 2. Открыть Actions → Build Niclers APK → Run workflow.
-3. После зелёного статуса открыть запуск и скачать артефакт Niclers-v0.5-debug-apk.
+3. После зелёного статуса открыть запуск и скачать артефакт Niclers-v0.4-debug-apk.
 
 
-АВТОСОХРАНЕНИЕ v0.5:
-- Code Lab автоматически сохраняет изменения во время ввода.
-- Перед переключением языка и при сворачивании приложения черновик принудительно сохраняется.
-- Индикатор рядом с редактором показывает состояние сохранения.
-- Данные остаются локально на устройстве в localStorage; удаление данных приложения может удалить и черновики.
+NICLERS v0.6
+- Code Lab has a local Cat hint helper for JavaScript, Python, HTML/CSS and Kotlin. Hints are rule-based examples, not an online AI assistant.
+- Code is autosaved locally while typing, when switching languages, and when the app is backgrounded or closed. The save status is shown above the editor.
+- Existing lesson progress and saved Code Lab projects are preserved.

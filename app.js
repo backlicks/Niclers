@@ -39,22 +39,31 @@ let quizPassed = false;
 let currentScreen = 'home';
 let activeCodeLanguage = 'JavaScript';
 let savedProjects = {};
-let autosaveTimer = null;
-let lastSavedCode = '';
+let catHintLevel = 0;
+let codeEditorInitialized = false;
 try {
   const stored = JSON.parse(localStorage.getItem('niclers-code-lab-v04') || '{}');
-  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
-    for (const language of Object.keys(examples)) {
-      if (typeof stored[language] === 'string') savedProjects[language] = stored[language];
-    }
-  }
+  if (stored && typeof stored === 'object') savedProjects = stored;
 } catch (_) {}
 
 function save() {
   try { localStorage.setItem('niclers-v03', JSON.stringify(state)); } catch (_) {}
 }
+function setAutosaveStatus(message, failed = false) {
+  const status = $('#autosave-status');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('save-error', failed);
+}
 function saveProjects() {
-  try { localStorage.setItem('niclers-code-lab-v04', JSON.stringify(savedProjects)); } catch (_) {}
+  try {
+    localStorage.setItem('niclers-code-lab-v04', JSON.stringify(savedProjects));
+    setAutosaveStatus('✓ Сохранено на устройстве');
+    return true;
+  } catch (_) {
+    setAutosaveStatus('Не удалось сохранить', true);
+    return false;
+  }
 }
 function isLocked() {
   if (state.lockUntil && Date.now() >= state.lockUntil) {
@@ -171,55 +180,54 @@ function applyTheme() {
   $('#setting-theme').value = state.theme;
 }
 
-function setAutosaveStatus(message, stateName = 'saved') {
-  const status = $('#autosave-status');
-  if (!status) return;
-  status.textContent = message;
-  status.dataset.state = stateName;
-}
-function saveCurrentCodeNow() {
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
-  }
-  const editor = $('#code-editor');
-  if (!editor) return false;
-  const code = editor.value;
-  savedProjects[activeCodeLanguage] = code;
-  try {
-    localStorage.setItem('niclers-code-lab-v04', JSON.stringify(savedProjects));
-    lastSavedCode = code;
-    setAutosaveStatus('Автосохранение включено · сохранено', 'saved');
-    return true;
-  } catch (error) {
-    setAutosaveStatus('Не удалось сохранить · проверь память устройства', 'error');
-    return false;
-  }
+function loadCodeProject(language) {
+  if (codeEditorInitialized) persistCurrentCode();
+  activeCodeLanguage = language;
+  catHintLevel = 0;
+  $('#code-language').value = language;
+  $('#code-editor').value = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
+  codeEditorInitialized = true;
+  $('#code-output').textContent = 'Здесь появится результат выполнения.';
+  $('#runner-status').textContent = 'Готов к запуску';
+  $('#cat-hint-text').textContent = 'Я готов помочь! Нажми «Подсказка», если застрял.';
+  $('#html-preview-wrap').classList.toggle('hidden', language !== 'HTML & CSS');
 }
 function persistCurrentCode() {
   const editor = $('#code-editor');
-  if (!editor) return;
-  const code = editor.value;
-  savedProjects[activeCodeLanguage] = code;
-  if (code === lastSavedCode) {
-    setAutosaveStatus('Автосохранение включено · сохранено', 'saved');
-    return;
-  }
-  setAutosaveStatus('Сохранение…', 'saving');
-  if (autosaveTimer) clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(saveCurrentCodeNow, 350);
+  if (!editor || !activeCodeLanguage) return false;
+  savedProjects[activeCodeLanguage] = editor.value;
+  return saveProjects();
 }
-function loadCodeProject(language) {
-  if (language !== activeCodeLanguage && $('#code-editor')) saveCurrentCodeNow();
-  activeCodeLanguage = language;
-  $('#code-language').value = language;
-  const code = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
-  $('#code-editor').value = code;
-  lastSavedCode = code;
-  $('#code-output').textContent = 'Здесь появится результат выполнения.';
-  $('#runner-status').textContent = 'Готов к запуску';
-  $('#html-preview-wrap').classList.toggle('hidden', language !== 'HTML & CSS');
-  setAutosaveStatus(savedProjects[language] !== undefined ? 'Автосохранение включено · сохранено' : 'Новый проект · сохранится автоматически', 'saved');
+function getCatHint(language, code, level) {
+  const text = code.toLowerCase();
+  const hints = {
+    'JavaScript': [
+      'Начни с console.log(...), чтобы увидеть результат в консоли.',
+      text.includes('console.log') ? 'Проверь, что внутри console.log стоят круглые скобки, а текст заключён в кавычки.' : 'Попробуй добавить console.log("Привет!"); — так JavaScript выведет сообщение.',
+      'Пример: const name = "Мир"; затем console.log("Привет, " + name);. Измени текст и запусти снова.'
+    ],
+    'Python': [
+      'Для вывода текста на экран в Python используется команда print(...).',
+      text.includes('print') ? 'Проверь скобки после print и кавычки вокруг обычного текста.' : 'Добавь строку print("Привет!") и посмотри, что появится в результате.',
+      'Пример: name = "Мир" на одной строке, а print("Привет, " + name) — на следующей.'
+    ],
+    'HTML & CSS': [
+      'HTML задаёт структуру страницы: например, <h1> — заголовок, <p> — абзац.',
+      text.includes('<style') ? 'CSS-код должен находиться внутри <style>...</style> или отдельного CSS-файла.' : 'Попробуй добавить блок <style>...</style> внутри <head>, чтобы задать оформление.',
+      'Собери простую страницу: <h1>Мой сайт</h1> и <p>Первый текст</p> внутри <body>...</body>.'
+    ],
+    'Kotlin': [
+      'В Kotlin программа обычно начинается с fun main() { ... }.',
+      text.includes('println') ? 'Для вывода текста используй println("Привет!"). Проверь кавычки и скобки.' : 'Добавь println("Привет!") внутрь функции main.',
+      'Пример: fun main() { println("Привет, мир!") }. Не забудь закрывающую фигурную скобку }.'
+    ]
+  };
+  return hints[language][Math.min(level, 2)];
+}
+function showCatHint() {
+  const hint = getCatHint(activeCodeLanguage, $('#code-editor').value, catHintLevel % 3);
+  $('#cat-hint-text').textContent = hint;
+  catHintLevel = (catHintLevel + 1) % 3;
 }
 function setOutput(message, status = 'Готово') {
   $('#code-output').textContent = message;
@@ -334,27 +342,22 @@ function init() {
   $('#code-example').addEventListener('click', () => {
     $('#code-editor').value = examples[activeCodeLanguage];
     persistCurrentCode();
-    saveCurrentCodeNow();
     setOutput('Пример загружен. Можешь изменить его и запустить.', 'Пример');
   });
-  $('#code-editor').addEventListener('input', persistCurrentCode);
-  $('#code-editor').addEventListener('blur', saveCurrentCodeNow);
+  $('#code-editor').addEventListener('input', () => { setAutosaveStatus('Сохраняю…'); persistCurrentCode(); });
+  $('#cat-hint-button').addEventListener('click', showCatHint);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistCurrentCode(); });
+  window.addEventListener('pagehide', persistCurrentCode);
   $('#save-code').addEventListener('click', () => {
-    const saved = saveCurrentCodeNow();
-    setOutput(saved ? 'Проект сохранён на этом устройстве.' : 'Не удалось сохранить проект. Проверь свободное место.', saved ? 'Сохранено' : 'Ошибка сохранения');
+    persistCurrentCode();
+    setOutput('Проект сохранён на этом устройстве.', 'Сохранено');
   });
   $('#clear-code').addEventListener('click', () => {
     $('#code-editor').value = '';
     persistCurrentCode();
-    saveCurrentCodeNow();
     setOutput('Редактор очищен.', 'Очищено');
   });
   $('#run-code').addEventListener('click', runCode);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') saveCurrentCodeNow();
-  });
-  window.addEventListener('pagehide', saveCurrentCodeNow);
-  window.addEventListener('beforeunload', saveCurrentCodeNow);
   applyTheme();
   renderHome();
   renderCourse();

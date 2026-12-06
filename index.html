@@ -83,8 +83,13 @@
         </select>
         <button class="secondary-button" id="code-example">Пример</button>
       </div>
-      <div class="editor-label-row"><label class="editor-label" for="code-editor">ТВОЙ КОД</label><span id="autosave-status" class="autosave-status" data-state="saved" role="status" aria-live="polite">Автосохранение включено</span></div>
+      <div class="editor-meta"><label class="editor-label" for="code-editor">ТВОЙ КОД</label><span id="autosave-status" role="status" aria-live="polite">Автосохранение включено</span></div>
       <textarea id="code-editor" class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <section class="cat-hint-panel" aria-labelledby="cat-hint-title">
+        <div class="cat-hint-top"><span class="cat-avatar" aria-hidden="true">🐱</span><div><b id="cat-hint-title">Кот-подсказчик</b><p>Помогу разобраться, но решение напишешь ты!</p></div></div>
+        <p id="cat-hint-text" class="cat-hint-text">Выбери язык и нажми «Подсказка», когда понадобится помощь.</p>
+        <button class="secondary-button" id="cat-hint-button" type="button">🐾 Подсказка</button>
+      </section>
       <div class="editor-actions">
         <button class="primary-button" id="run-code">▶ Запустить</button>
         <button class="secondary-button" id="save-code">Сохранить</button>
