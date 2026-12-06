@@ -1,8 +1,8 @@
 {
   "name": "niclers",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Niclers programming lessons prototype",
+  "description": "Niclers Code Lab: four language editors and practice",
   "type": "module",
   "scripts": {
     "start": "vite --host 0.0.0.0",

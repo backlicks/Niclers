@@ -24,18 +24,36 @@ try {
   }
 } catch (_) {}
 
+const examples = {
+  'JavaScript': `const name = "Niclers";\nconsole.log("Привет, " + name + "!");`,
+  'Python': `name = "Niclers"\nprint("Привет, " + name + "!")`,
+  'HTML & CSS': `<!doctype html>\n<html lang="ru">\n<head>\n  <meta charset="UTF-8">\n  <style>\n    body { font-family: Arial; padding: 24px; }\n    h1 { color: #222; }\n    p { color: #555; }\n  </style>\n</head>\n<body>\n  <h1>Привет, Niclers!</h1>\n  <p>Это твоя первая страница.</p>\n</body>\n</html>`,
+  'Kotlin': `fun main() {\n    val name = "Niclers"\n    println("Привет, $name!")\n}`
+};
+const runnerUrls = {
+  Python: 'https://www.online-python.com/',
+  Kotlin: 'https://play.kotlinlang.org/'
+};
 let currentLessonIndex = 0;
 let quizPassed = false;
 let currentScreen = 'home';
+let activeCodeLanguage = 'JavaScript';
+let savedProjects = {};
+try {
+  const stored = JSON.parse(localStorage.getItem('niclers-code-lab-v04') || '{}');
+  if (stored && typeof stored === 'object') savedProjects = stored;
+} catch (_) {}
 
 function save() {
   try { localStorage.setItem('niclers-v03', JSON.stringify(state)); } catch (_) {}
+}
+function saveProjects() {
+  try { localStorage.setItem('niclers-code-lab-v04', JSON.stringify(savedProjects)); } catch (_) {}
 }
 function isLocked() {
   if (state.lockUntil && Date.now() >= state.lockUntil) {
     state.lockUntil = 0;
     state.hearts = 3;
-    state.lockUntil = 0;
     save();
   }
   return state.lockUntil > Date.now();
@@ -46,6 +64,7 @@ function setScreen(name) {
   document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.screen === name));
   if (name === 'learn') renderCourse();
   if (name === 'home') renderHome();
+  if (name === 'code') loadCodeProject(activeCodeLanguage);
   window.scrollTo(0, 0);
 }
 function renderHearts() { $('#hearts-count').textContent = state.hearts; }
@@ -145,6 +164,92 @@ function applyTheme() {
   document.body.className = state.theme === 'dark' ? '' : `theme-${state.theme}`;
   $('#setting-theme').value = state.theme;
 }
+
+function loadCodeProject(language) {
+  activeCodeLanguage = language;
+  $('#code-language').value = language;
+  $('#code-editor').value = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
+  $('#code-output').textContent = 'Здесь появится результат выполнения.';
+  $('#runner-status').textContent = 'Готов к запуску';
+  $('#html-preview-wrap').classList.toggle('hidden', language !== 'HTML & CSS');
+}
+function persistCurrentCode() {
+  savedProjects[activeCodeLanguage] = $('#code-editor').value;
+  saveProjects();
+}
+function setOutput(message, status = 'Готово') {
+  $('#code-output').textContent = message;
+  $('#runner-status').textContent = status;
+}
+function runJavaScript(code) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.className = 'hidden';
+  document.body.appendChild(frame);
+  const payload = JSON.stringify(code).replace(/</g, '\\u003c');
+  frame.srcdoc = `<!doctype html><meta charset="utf-8"><script>
+    const send = (value) => parent.postMessage({type:"niclers-output", value:String(value)}, "*");
+    const oldLog = console.log;
+    console.log = (...args) => send(args.map(v => typeof v === "object" ? JSON.stringify(v) : String(v)).join(" "));
+    console.error = (...args) => send("Ошибка: " + args.join(" "));
+    try { (new Function(${payload}))(); } catch (error) { send(error.name + ": " + error.message); }
+    parent.postMessage({type:"niclers-done"}, "*");
+  <\/script>`;
+  const messages = [];
+  const listener = (event) => {
+    if (event.source !== frame.contentWindow || !event.data || !String(event.data.type).startsWith('niclers-')) return;
+    if (event.data.type === 'niclers-output') messages.push(event.data.value);
+    if (event.data.type === 'niclers-done') {
+      window.removeEventListener('message', listener);
+      frame.remove();
+      setOutput(messages.join('\n') || 'Код выполнен. В консоль ничего не выведено.', 'Выполнено');
+    }
+  };
+  window.addEventListener('message', listener);
+  setTimeout(() => {
+    if (document.body.contains(frame)) {
+      window.removeEventListener('message', listener);
+      frame.remove();
+      setOutput(messages.join('\n') || 'Время выполнения истекло или код не вывел результат.', 'Остановлено');
+    }
+  }, 5000);
+}
+function runHtml(code) {
+  $('#html-preview').srcdoc = code;
+  setOutput('Страница обновлена в окне предпросмотра.', 'Предпросмотр готов');
+}
+async function runCode() {
+  const language = activeCodeLanguage;
+  const code = $('#code-editor').value;
+  if (!code.trim()) {
+    setOutput('Сначала напиши код.', 'Пустой редактор');
+    return;
+  }
+  persistCurrentCode();
+  if (language === 'JavaScript') {
+    setOutput('Выполняю JavaScript…', 'Запуск');
+    runJavaScript(code);
+    return;
+  }
+  if (language === 'HTML & CSS') {
+    runHtml(code);
+    return;
+  }
+  const url = runnerUrls[language];
+  const message = language === 'Python'
+    ? 'Python-код сохранён. Скопируй его и вставь во внешний компилятор. Для запуска нужен интернет.'
+    : 'Kotlin-код сохранён. Скопируй его и вставь в Kotlin Playground. Для запуска нужен интернет.';
+  setOutput(message, 'Внешний компилятор');
+  const link = $('#external-runner-link');
+  link.href = url;
+  link.textContent = language === 'Python' ? 'Открыть Python-компилятор →' : 'Открыть Kotlin Playground →';
+  link.classList.remove('hidden');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => {
+      $('#code-output').textContent = message + '\\nКод скопирован в буфер обмена.';
+    }).catch(() => {});
+  }
+}
 function init() {
   document.querySelectorAll('.language-card').forEach(card => card.addEventListener('click', () => selectLanguage(card.dataset.language)));
   document.querySelectorAll('.nav-tab').forEach(tab => tab.addEventListener('click', () => setScreen(tab.dataset.screen)));
@@ -181,9 +286,27 @@ function init() {
     renderHearts();
     alert('Три жизни восстановлены (демо).');
   });
+  $('#code-language').addEventListener('change', event => loadCodeProject(event.target.value));
+  $('#code-example').addEventListener('click', () => {
+    $('#code-editor').value = examples[activeCodeLanguage];
+    persistCurrentCode();
+    setOutput('Пример загружен. Можешь изменить его и запустить.', 'Пример');
+  });
+  $('#code-editor').addEventListener('input', persistCurrentCode);
+  $('#save-code').addEventListener('click', () => {
+    persistCurrentCode();
+    setOutput('Проект сохранён на этом устройстве.', 'Сохранено');
+  });
+  $('#clear-code').addEventListener('click', () => {
+    $('#code-editor').value = '';
+    persistCurrentCode();
+    setOutput('Редактор очищен.', 'Очищено');
+  });
+  $('#run-code').addEventListener('click', runCode);
   applyTheme();
   renderHome();
   renderCourse();
+  loadCodeProject(activeCodeLanguage);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();

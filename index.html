@@ -67,6 +67,41 @@
       </article>
     </section>
 
+
+    <section class="screen" id="screen-code">
+      <div class="course-head code-head">
+        <p class="eyebrow">ПРАКТИКА</p><h1>Code Lab</h1>
+        <p class="muted">Пиши код, сохраняй проекты и проверяй результат.</p>
+      </div>
+      <div class="code-toolbar">
+        <label class="sr-only" for="code-language">Язык</label>
+        <select id="code-language" class="answer-input">
+          <option value="JavaScript">JavaScript</option>
+          <option value="Python">Python</option>
+          <option value="HTML & CSS">HTML & CSS</option>
+          <option value="Kotlin">Kotlin</option>
+        </select>
+        <button class="secondary-button" id="code-example">Пример</button>
+      </div>
+      <label class="editor-label" for="code-editor">ТВОЙ КОД</label>
+      <textarea id="code-editor" class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <div class="editor-actions">
+        <button class="primary-button" id="run-code">▶ Запустить</button>
+        <button class="secondary-button" id="save-code">Сохранить</button>
+        <button class="secondary-button" id="clear-code">Очистить</button>
+      </div>
+      <div class="output-panel">
+        <div class="output-heading"><b>РЕЗУЛЬТАТ</b><span id="runner-status">Готов к запуску</span></div>
+        <pre id="code-output" class="code-output">Здесь появится результат выполнения.</pre>
+        <a id="external-runner-link" class="runner-link hidden" href="#" target="_blank" rel="noopener">Открыть онлайн-компилятор →</a>
+      </div>
+      <div id="html-preview-wrap" class="output-panel hidden">
+        <div class="output-heading"><b>ПРЕДПРОСМОТР СТРАНИЦЫ</b></div>
+        <iframe id="html-preview" title="Предпросмотр HTML" sandbox="allow-scripts"></iframe>
+      </div>
+      <p class="muted small code-note">Проекты сохраняются на этом устройстве. JavaScript запускается в изолированном окне, HTML/CSS отображается в предпросмотре. Для запуска Python и Kotlin откроется внешний онлайн-компилятор — потребуется интернет.</p>
+    </section>
+
     <section class="screen" id="screen-settings">
       <h1>Настройки</h1>
       <div class="settings-panel">
@@ -83,6 +118,7 @@
   <nav class="bottom-nav" aria-label="Основная навигация">
     <button class="nav-tab active" data-screen="home"><span>⌂</span>Главная</button>
     <button class="nav-tab" data-screen="learn"><span>▤</span>Обучение</button>
+    <button class="nav-tab" data-screen="code"><span>⌘</span>Практика</button>
     <button class="nav-tab" data-screen="settings"><span>⚙</span>Настройки</button>
   </nav>
 </div>
