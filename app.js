@@ -39,9 +39,15 @@ let quizPassed = false;
 let currentScreen = 'home';
 let activeCodeLanguage = 'JavaScript';
 let savedProjects = {};
+let autosaveTimer = null;
+let lastSavedCode = '';
 try {
   const stored = JSON.parse(localStorage.getItem('niclers-code-lab-v04') || '{}');
-  if (stored && typeof stored === 'object') savedProjects = stored;
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+    for (const language of Object.keys(examples)) {
+      if (typeof stored[language] === 'string') savedProjects[language] = stored[language];
+    }
+  }
 } catch (_) {}
 
 function save() {
@@ -165,17 +171,55 @@ function applyTheme() {
   $('#setting-theme').value = state.theme;
 }
 
+function setAutosaveStatus(message, stateName = 'saved') {
+  const status = $('#autosave-status');
+  if (!status) return;
+  status.textContent = message;
+  status.dataset.state = stateName;
+}
+function saveCurrentCodeNow() {
+  if (autosaveTimer) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  const editor = $('#code-editor');
+  if (!editor) return false;
+  const code = editor.value;
+  savedProjects[activeCodeLanguage] = code;
+  try {
+    localStorage.setItem('niclers-code-lab-v04', JSON.stringify(savedProjects));
+    lastSavedCode = code;
+    setAutosaveStatus('Автосохранение включено · сохранено', 'saved');
+    return true;
+  } catch (error) {
+    setAutosaveStatus('Не удалось сохранить · проверь память устройства', 'error');
+    return false;
+  }
+}
+function persistCurrentCode() {
+  const editor = $('#code-editor');
+  if (!editor) return;
+  const code = editor.value;
+  savedProjects[activeCodeLanguage] = code;
+  if (code === lastSavedCode) {
+    setAutosaveStatus('Автосохранение включено · сохранено', 'saved');
+    return;
+  }
+  setAutosaveStatus('Сохранение…', 'saving');
+  if (autosaveTimer) clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(saveCurrentCodeNow, 350);
+}
 function loadCodeProject(language) {
+  if (language !== activeCodeLanguage && $('#code-editor')) saveCurrentCodeNow();
   activeCodeLanguage = language;
   $('#code-language').value = language;
-  $('#code-editor').value = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
+  const code = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
+  $('#code-editor').value = code;
+  lastSavedCode = code;
   $('#code-output').textContent = 'Здесь появится результат выполнения.';
   $('#runner-status').textContent = 'Готов к запуску';
   $('#html-preview-wrap').classList.toggle('hidden', language !== 'HTML & CSS');
-}
-function persistCurrentCode() {
-  savedProjects[activeCodeLanguage] = $('#code-editor').value;
-  saveProjects();
+  setAutosaveStatus(savedProjects[language] !== undefined ? 'Автосохранение включено · сохранено' : 'Новый проект · сохранится автоматически', 'saved');
 }
 function setOutput(message, status = 'Готово') {
   $('#code-output').textContent = message;
@@ -290,19 +334,27 @@ function init() {
   $('#code-example').addEventListener('click', () => {
     $('#code-editor').value = examples[activeCodeLanguage];
     persistCurrentCode();
+    saveCurrentCodeNow();
     setOutput('Пример загружен. Можешь изменить его и запустить.', 'Пример');
   });
   $('#code-editor').addEventListener('input', persistCurrentCode);
+  $('#code-editor').addEventListener('blur', saveCurrentCodeNow);
   $('#save-code').addEventListener('click', () => {
-    persistCurrentCode();
-    setOutput('Проект сохранён на этом устройстве.', 'Сохранено');
+    const saved = saveCurrentCodeNow();
+    setOutput(saved ? 'Проект сохранён на этом устройстве.' : 'Не удалось сохранить проект. Проверь свободное место.', saved ? 'Сохранено' : 'Ошибка сохранения');
   });
   $('#clear-code').addEventListener('click', () => {
     $('#code-editor').value = '';
     persistCurrentCode();
+    saveCurrentCodeNow();
     setOutput('Редактор очищен.', 'Очищено');
   });
   $('#run-code').addEventListener('click', runCode);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveCurrentCodeNow();
+  });
+  window.addEventListener('pagehide', saveCurrentCodeNow);
+  window.addEventListener('beforeunload', saveCurrentCodeNow);
   applyTheme();
   renderHome();
   renderCourse();
