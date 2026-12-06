@@ -1,8 +1,9 @@
 {
   "name": "niclers",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Niclers mobile learning app prototype",
+  "description": "Niclers programming lessons prototype",
+  "type": "module",
   "scripts": {
     "start": "vite --host 0.0.0.0",
     "build": "vite build"
