@@ -41,6 +41,7 @@ let activeCodeLanguage = 'JavaScript';
 let savedProjects = {};
 let catHintLevel = 0;
 let codeEditorInitialized = false;
+let activeRunToken = 0;
 try {
   const stored = JSON.parse(localStorage.getItem('niclers-code-lab-v04') || '{}');
   if (stored && typeof stored === 'object') savedProjects = stored;
@@ -185,6 +186,7 @@ function loadCodeProject(language) {
   activeCodeLanguage = language;
   catHintLevel = 0;
   $('#code-language').value = language;
+  $('#external-runner-link').classList.add('hidden');
   $('#code-editor').value = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
   codeEditorInitialized = true;
   $('#code-output').textContent = 'Здесь появится результат выполнения.';
@@ -234,27 +236,52 @@ function setOutput(message, status = 'Готово') {
   $('#runner-status').textContent = status;
 }
 function runJavaScript(code) {
+  const runToken = ++activeRunToken;
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('title', 'Изолированный запуск JavaScript');
   frame.className = 'hidden';
   document.body.appendChild(frame);
   const payload = JSON.stringify(code).replace(/</g, '\\u003c');
   frame.srcdoc = `<!doctype html><meta charset="utf-8"><script>
-    const send = (value) => parent.postMessage({type:"niclers-output", value:String(value)}, "*");
-    const oldLog = console.log;
-    console.log = (...args) => send(args.map(v => typeof v === "object" ? JSON.stringify(v) : String(v)).join(" "));
-    console.error = (...args) => send("Ошибка: " + args.join(" "));
-    try { (new Function(${payload}))(); } catch (error) { send(error.name + ": " + error.message); }
-    parent.postMessage({type:"niclers-done"}, "*");
-  <\/script>`;
+    const send = (type, value) => parent.postMessage({type:"niclers-" + type, value:String(value)}, "*");
+    const format = (value) => {
+      if (typeof value === "string") return value;
+      if (value instanceof Error) return value.name + ": " + value.message;
+      try { const json = JSON.stringify(value); return json === undefined ? String(value) : json; }
+      catch (_) { return String(value); }
+    };
+    ["log", "info", "warn", "error", "debug"].forEach((method) => {
+      console[method] = (...args) => send(method, args.map(format).join(" "));
+    });
+    window.addEventListener("error", (event) => send("error", (event.message || "Ошибка выполнения") + (event.lineno ? " (строка " + event.lineno + ")" : "")));
+    window.addEventListener("unhandledrejection", (event) => send("error", "Отклонённое Promise: " + format(event.reason)));
+    (async () => {
+      try {
+        const execute = new Function("return (async () => {" + ${payload} + "})()");
+        await execute();
+      } catch (error) { send("error", format(error)); }
+      finally { send("done", ""); }
+    })();
+  <\\/script>`;
   const messages = [];
   const listener = (event) => {
     if (event.source !== frame.contentWindow || !event.data || !String(event.data.type).startsWith('niclers-')) return;
-    if (event.data.type === 'niclers-output') messages.push(event.data.value);
-    if (event.data.type === 'niclers-done') {
+    const type = event.data.type.slice('niclers-'.length);
+    if (type === 'done') {
       window.removeEventListener('message', listener);
       frame.remove();
-      setOutput(messages.join('\n') || 'Код выполнен. В консоль ничего не выведено.', 'Выполнено');
+      if (runToken === activeRunToken) {
+        setOutput(messages.join('\n') || 'Код выполнен. В консоль ничего не выведено.', messages.some(line => line.startsWith('Ошибка:')) ? 'Есть ошибки' : 'Выполнено');
+      }
+      return;
+    }
+    const prefixes = { error: 'Ошибка: ', warn: 'Предупреждение: ', info: 'Информация: ', debug: 'Отладка: ' };
+    const line = (prefixes[type] || '') + event.data.value;
+    messages.push(line);
+    if (runToken === activeRunToken) {
+      $('#code-output').textContent = messages.join('\n');
+      $('#runner-status').textContent = type === 'error' ? 'Есть ошибки' : 'Выполняется…';
     }
   };
   window.addEventListener('message', listener);
@@ -262,7 +289,7 @@ function runJavaScript(code) {
     if (document.body.contains(frame)) {
       window.removeEventListener('message', listener);
       frame.remove();
-      setOutput(messages.join('\n') || 'Время выполнения истекло или код не вывел результат.', 'Остановлено');
+      if (runToken === activeRunToken) setOutput(messages.join('\n') || 'Время выполнения истекло. Возможно, программа зациклилась.', 'Остановлено по тайм-ауту');
     }
   }, 5000);
 }
@@ -298,7 +325,7 @@ async function runCode() {
   link.classList.remove('hidden');
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(code).then(() => {
-      $('#code-output').textContent = message + '\\nКод скопирован в буфер обмена.';
+      $('#code-output').textContent = message + '\nКод скопирован в буфер обмена.';
     }).catch(() => {});
   }
 }
@@ -339,6 +366,7 @@ function init() {
     alert('Три жизни восстановлены (демо).');
   });
   $('#code-language').addEventListener('change', event => loadCodeProject(event.target.value));
+  $('#clear-console').addEventListener('click', () => setOutput('Консоль очищена.', 'Очищена'));
   $('#code-example').addEventListener('click', () => {
     $('#code-editor').value = examples[activeCodeLanguage];
     persistCurrentCode();

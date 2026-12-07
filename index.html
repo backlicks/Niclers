@@ -96,8 +96,9 @@
         <button class="secondary-button" id="clear-code">Очистить</button>
       </div>
       <div class="output-panel">
-        <div class="output-heading"><b>РЕЗУЛЬТАТ</b><span id="runner-status">Готов к запуску</span></div>
-        <pre id="code-output" class="code-output">Здесь появится результат выполнения.</pre>
+        <div class="output-heading"><b>КОНСОЛЬ</b><span id="runner-status">Готова к запуску</span></div>
+        <pre id="code-output" class="code-output" role="log" aria-live="polite">Здесь появится результат выполнения.</pre>
+        <button class="secondary-button console-clear" id="clear-console" type="button">Очистить консоль</button>
         <a id="external-runner-link" class="runner-link hidden" href="#" target="_blank" rel="noopener">Открыть онлайн-компилятор →</a>
       </div>
       <div id="html-preview-wrap" class="output-panel hidden">

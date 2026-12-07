@@ -1,8 +1,8 @@
 {
   "name": "niclers",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
-  "description": "Niclers Code Lab: four language editors, autosave and Cat hints",
+  "description": "Niclers Code Lab: Code Lab console, four language editors, autosave and Cat hints",
   "type": "module",
   "scripts": {
     "start": "vite --host 0.0.0.0",

@@ -24,3 +24,7 @@
 
 /* Cat hints and autosave status */
 .editor-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}.editor-meta .editor-label{margin-bottom:8px}#autosave-status{font-size:10px;color:var(--muted);text-align:right}.save-error{color:#ff7777!important}.cat-hint-panel{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}.cat-hint-top{display:flex;align-items:center;gap:10px}.cat-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--panel2);font-size:23px;flex:none}.cat-hint-top b{font-size:13px}.cat-hint-top p{margin:3px 0 0;color:var(--muted);font-size:10px;line-height:1.5}.cat-hint-text{font-size:12px;line-height:1.65;margin:12px 0;color:var(--text);min-height:38px}.cat-hint-panel .secondary-button{width:100%;margin:0}
+
+/* Console controls */
+.console-clear{width:auto;display:inline-flex;margin-top:10px;padding:9px 12px;font-size:10px}
+.code-output{min-height:86px}
