@@ -39,13 +39,29 @@ let quizPassed = false;
 let currentScreen = 'home';
 let activeCodeLanguage = 'JavaScript';
 let savedProjects = {};
+let projects = [];
+let activeProjectId = null;
 let catHintLevel = 0;
 let codeEditorInitialized = false;
 let activeRunToken = 0;
 try {
   const stored = JSON.parse(localStorage.getItem('niclers-code-lab-v04') || '{}');
-  if (stored && typeof stored === 'object') savedProjects = stored;
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) savedProjects = stored;
 } catch (_) {}
+try {
+  const storedProjects = JSON.parse(localStorage.getItem('niclers-projects-v08') || 'null');
+  if (Array.isArray(storedProjects)) projects = storedProjects.filter(project => project && typeof project.id === 'string' && typeof project.name === 'string' && examples[project.language] && typeof project.code === 'string');
+  activeProjectId = localStorage.getItem('niclers-active-project-v08');
+} catch (_) {}
+if (!projects.length) {
+  Object.keys(examples).forEach(language => {
+    if (typeof savedProjects[language] === 'string' && savedProjects[language].length) {
+      projects.push({ id: `legacy-${language.replace(/[^a-z]/gi, '').toLowerCase()}`, name: `${language} проект`, language, code: savedProjects[language], updatedAt: Date.now() });
+    }
+  });
+}
+if (!projects.length) projects.push({ id: 'project-default', name: 'Мой первый проект', language: 'JavaScript', code: examples.JavaScript, updatedAt: Date.now() });
+if (!projects.some(project => project.id === activeProjectId)) activeProjectId = projects[0].id;
 
 function save() {
   try { localStorage.setItem('niclers-v03', JSON.stringify(state)); } catch (_) {}
@@ -181,24 +197,109 @@ function applyTheme() {
   $('#setting-theme').value = state.theme;
 }
 
+function getActiveProject() {
+  return projects.find(project => project.id === activeProjectId) || projects[0];
+}
+function persistProjectCollection() {
+  try {
+    localStorage.setItem('niclers-projects-v08', JSON.stringify(projects));
+    localStorage.setItem('niclers-active-project-v08', activeProjectId || '');
+    localStorage.setItem('niclers-code-lab-v04', JSON.stringify(savedProjects));
+    renderProjectManager();
+    return true;
+  } catch (_) {
+    setAutosaveStatus('Не удалось сохранить проекты', true);
+    return false;
+  }
+}
+function renderProjectManager() {
+  const list = $('#project-list');
+  if (!list) return;
+  list.replaceChildren();
+  const count = $('#project-count');
+  if (count) count.textContent = `${projects.length} ${projects.length === 1 ? 'проект' : projects.length < 5 ? 'проекта' : 'проектов'}`;
+  projects.forEach(project => {
+    const item = document.createElement('article');
+    item.className = `project-item${project.id === activeProjectId ? ' active' : ''}`;
+    const open = document.createElement('button');
+    open.type = 'button'; open.className = 'project-open';
+    open.innerHTML = `<b></b><small></small>`;
+    open.querySelector('b').textContent = project.name;
+    open.querySelector('small').textContent = project.language;
+    open.setAttribute('aria-current', project.id === activeProjectId ? 'true' : 'false');
+    open.addEventListener('click', () => openProject(project.id));
+    const rename = document.createElement('button');
+    rename.type = 'button'; rename.className = 'project-action'; rename.textContent = '✎'; rename.setAttribute('aria-label', `Переименовать ${project.name}`);
+    rename.addEventListener('click', () => renameProject(project.id));
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'project-action'; remove.textContent = '×'; remove.setAttribute('aria-label', `Удалить ${project.name}`);
+    remove.addEventListener('click', () => deleteProject(project.id));
+    item.append(open, rename, remove); list.append(item);
+  });
+}
+function openProject(id) {
+  persistCurrentCode();
+  const project = projects.find(item => item.id === id);
+  if (!project) return;
+  activeProjectId = id;
+  codeEditorInitialized = false;
+  loadCodeProject(project.language);
+  persistProjectCollection();
+}
+function createProject() {
+  persistCurrentCode();
+  const suggested = `Проект ${projects.length + 1}`;
+  const name = window.prompt('Название нового проекта:', suggested);
+  if (name === null) return;
+  const cleanName = name.trim().slice(0, 40);
+  if (!cleanName) { window.alert('Название не должно быть пустым.'); return; }
+  const project = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: cleanName, language: activeCodeLanguage, code: examples[activeCodeLanguage], updatedAt: Date.now() };
+  projects.unshift(project); activeProjectId = project.id;
+  codeEditorInitialized = false;
+  loadCodeProject(project.language); persistProjectCollection();
+  setOutput(`Создан проект «${cleanName}».`, 'Проект создан');
+}
+function renameProject(id) {
+  const project = projects.find(item => item.id === id); if (!project) return;
+  const name = window.prompt('Новое название проекта:', project.name);
+  if (name === null) return;
+  const cleanName = name.trim().slice(0, 40);
+  if (!cleanName) { window.alert('Название не должно быть пустым.'); return; }
+  project.name = cleanName; project.updatedAt = Date.now(); persistProjectCollection();
+}
+function deleteProject(id) {
+  const project = projects.find(item => item.id === id); if (!project) return;
+  if (projects.length === 1) { window.alert('Нельзя удалить последний проект. Сначала создай другой.'); return; }
+  if (!window.confirm(`Удалить проект «${project.name}»? Это действие нельзя отменить.`)) return;
+  projects = projects.filter(item => item.id !== id);
+  if (activeProjectId === id) { activeProjectId = projects[0].id; codeEditorInitialized = false; loadCodeProject(projects[0].language); }
+  persistProjectCollection();
+}
 function loadCodeProject(language) {
   if (codeEditorInitialized) persistCurrentCode();
-  activeCodeLanguage = language;
+  const project = getActiveProject();
+  if (project && examples[language]) project.language = language;
+  activeCodeLanguage = project && examples[project.language] ? project.language : language;
   catHintLevel = 0;
-  $('#code-language').value = language;
+  $('#code-language').value = activeCodeLanguage;
   $('#external-runner-link').classList.add('hidden');
-  $('#code-editor').value = typeof savedProjects[language] === 'string' ? savedProjects[language] : examples[language];
+  $('#code-editor').value = project ? project.code : (typeof savedProjects[activeCodeLanguage] === 'string' ? savedProjects[activeCodeLanguage] : examples[activeCodeLanguage]);
   codeEditorInitialized = true;
   $('#code-output').textContent = 'Здесь появится результат выполнения.';
   $('#runner-status').textContent = 'Готов к запуску';
   $('#cat-hint-text').textContent = 'Я готов помочь! Нажми «Подсказка», если застрял.';
-  $('#html-preview-wrap').classList.toggle('hidden', language !== 'HTML & CSS');
+  $('#html-preview-wrap').classList.toggle('hidden', activeCodeLanguage !== 'HTML & CSS');
+  renderProjectManager();
 }
 function persistCurrentCode() {
   const editor = $('#code-editor');
   if (!editor || !activeCodeLanguage) return false;
+  const project = getActiveProject();
+  if (project) { project.code = editor.value; project.language = activeCodeLanguage; project.updatedAt = Date.now(); }
   savedProjects[activeCodeLanguage] = editor.value;
-  return saveProjects();
+  const ok = persistProjectCollection();
+  if (ok) setAutosaveStatus('✓ Сохранено на устройстве');
+  return ok;
 }
 function getCatHint(language, code, level) {
   const text = code.toLowerCase();
@@ -365,7 +466,8 @@ function init() {
     renderHearts();
     alert('Три жизни восстановлены (демо).');
   });
-  $('#code-language').addEventListener('change', event => loadCodeProject(event.target.value));
+  $('#code-language').addEventListener('change', event => { if (examples[event.target.value]) { persistCurrentCode(); loadCodeProject(event.target.value); persistProjectCollection(); } });
+  $('#new-project').addEventListener('click', createProject);
   $('#clear-console').addEventListener('click', () => setOutput('Консоль очищена.', 'Очищена'));
   $('#code-example').addEventListener('click', () => {
     $('#code-editor').value = examples[activeCodeLanguage];
@@ -389,7 +491,8 @@ function init() {
   applyTheme();
   renderHome();
   renderCourse();
-  loadCodeProject(activeCodeLanguage);
+  loadCodeProject(getActiveProject().language);
+  persistProjectCollection();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
